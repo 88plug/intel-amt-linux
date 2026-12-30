@@ -26,4 +26,4 @@ We aim to respond within 72 hours and publish a fix within 14 days for confirmed
 
 - `rejectUnauthorized: false` in TLS connections to AMT — AMT devices use self-signed certs with no CA chain. This is intentional and matches Intel's own tooling behavior. Do not use this tool over untrusted networks.
 - AMT passwords stored in OS keyring are as secure as your keyring implementation (libsecret / KWallet). On headless systems without a keyring daemon, `safeStorage` falls back to plaintext — do not use the "Remember credentials" feature in that case.
-- LMS Docker container binds to `0.0.0.0:16992/16993` by default — restrict with firewall rules if on a shared machine.
+- LMS Docker container runs with `--network host` and listens on all interfaces (`16992`, `16993`, plus LMS ports `623` and `664`). In our testing LMS dropped connections from non-local peers, but do not rely on that alone — restrict these ports with firewall rules on a shared or untrusted network.

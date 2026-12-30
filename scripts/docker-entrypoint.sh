@@ -13,6 +13,6 @@ else
     Xvfb :99 -screen 0 1280x800x24 -ac &
     XVFB_PID=$!
     sleep 1
-    DISPLAY=:99 x11vnc -display :99 -nopw -listen 0.0.0.0 -port 5900 -bg -quiet || true
+    DISPLAY=:99 x11vnc -display :99 -nopw -listen 0.0.0.0 -rfbport 5900 -bg -quiet
     DISPLAY=:99 exec "$ELECTRON" /imc/app --no-sandbox
 fi

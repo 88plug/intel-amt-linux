@@ -1,4 +1,17 @@
 'use strict';
+// IMC builds its log and report paths from %APPDATA%, which does not exist on
+// Linux; path.join(undefined, ...) then throws and the window stays blank.
+// Point it at the XDG config dir before any IMC script runs.
+if (!process.env.APPDATA) {
+    const os = require('os');
+    const path = require('path');
+    // XDG spec: a relative XDG_CONFIG_HOME is invalid and must be ignored.
+    const xdg = process.env.XDG_CONFIG_HOME;
+    const dir = xdg && path.isAbsolute(xdg) ? xdg : path.join(os.homedir(), '.config');
+    try { require('fs').mkdirSync(dir, { recursive: true }); } catch (_) { /* IMC reports its own error */ }
+    process.env.APPDATA = dir;
+}
+
 // Compatibility shim: expose @electron/remote as electron.remote
 // Required because Electron 14+ removed the built-in remote module.
 // IMC's minified main.js calls require('electron').remote.* throughout.

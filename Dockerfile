@@ -1,4 +1,4 @@
-FROM node:18-bookworm-slim
+FROM node:26-bookworm-slim
 
 # Electron runtime dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /imc
 
-# Electron 13
+# Electron (version from package.json)
 COPY package.json package-lock.json* ./
 RUN npm install --no-audit 2>/dev/null || true
 
@@ -36,8 +36,6 @@ RUN npm install --no-audit 2>/dev/null || true
 COPY upstream/app /imc/app
 COPY src/imrsdk /imc/app/node_modules/imrsdk
 COPY src/stubs/krb-ticket /imc/app/node_modules/krb-ticket
-
-RUN npm install --prefix /imc/app deasync --no-save --no-audit 2>/dev/null || true
 
 COPY scripts/docker-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

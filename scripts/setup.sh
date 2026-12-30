@@ -4,13 +4,23 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$REPO/upstream/app"
 
-# IMC 2.4.0 — fetch from Intel's server or Wayback Machine
+# IMC 2.4.0 — Intel's download mirror now answers 403 and the Wayback snapshot
+# is gone (issue #12). The same file (same SHA256) is mirrored as an archive.org item.
 IMC_VERSION="2.4.0"
 IMC_MSI="IMCInstaller-${IMC_VERSION}.msi"
 IMC_SHA256="337609a035769f077b250b2dcc41b189d54cd86089ad08f20c3358afcd6b92b3"
 IMC_EXTRACT="/tmp/imc-extract"
-# Primary: Intel download center (requires browser/redirect; use archive as fallback)
-IMC_URL_ARCHIVE="https://web.archive.org/web/2025/https://downloadmirror.intel.com/821227/${IMC_MSI}"
+IMC_URL_ARCHIVE="https://archive.org/download/imcinstaller-${IMC_VERSION}/${IMC_MSI}"
+
+# App dependencies, pinned. `level` stays on 6.x: Intel's bundled code targets that API.
+APP_DEPS=(
+    "deasync@0.1.33"
+    "level@6.0.1"
+    "requirejs@2.3.8"
+    "requirejs-text@2.0.16"
+    "winston@3.19.0"
+    "@electron/remote@2.1.4"
+)
 
 echo "=== IMC Linux Port Setup (${IMC_VERSION}) ==="
 
@@ -24,20 +34,24 @@ if [ ! -d "$APP_DIR/script" ]; then
     MSI_PATH="${IMC_EXTRACT}/${IMC_MSI}"
 
     if [ -f "$MSI_PATH" ]; then
-        echo "[1/6] IMC MSI already present at $MSI_PATH"
+        echo "[1/5] IMC MSI already present at $MSI_PATH"
     else
-        echo "[1/6] Downloading Intel Manageability Commander ${IMC_VERSION}..."
+        echo "[1/5] Downloading Intel Manageability Commander ${IMC_VERSION}..."
         mkdir -p "$IMC_EXTRACT"
-        if ! curl -L --progress-bar -o "$MSI_PATH" "$IMC_URL_ARCHIVE"; then
-            echo "Download failed. Manually download ${IMC_MSI} from Intel Download Center"
+        # -f: fail on HTTP errors instead of saving the error page as the MSI.
+        # Download to .part so an interrupted transfer is never mistaken for the file.
+        if ! curl -fL --progress-bar -o "${MSI_PATH}.part" "$IMC_URL_ARCHIVE"; then
+            echo "Download failed. Obtain ${IMC_MSI} (SHA256 ${IMC_SHA256})"
             echo "and place it at ${MSI_PATH}, then re-run setup."
             exit 1
         fi
+        mv "${MSI_PATH}.part" "$MSI_PATH"
     fi
 
     echo "      Verifying checksum..."
     echo "${IMC_SHA256}  ${MSI_PATH}" | sha256sum -c - || {
-        echo "Checksum mismatch — download may be corrupted or a different version."
+        echo "Checksum mismatch — ${MSI_PATH} is corrupted or a different version."
+        echo "Delete it and re-run setup."
         exit 1
     }
 
@@ -49,20 +63,22 @@ if [ ! -d "$APP_DIR/script" ]; then
     mkdir -p "$APP_DIR"
     cp -r "$IMC_SRC/." "$APP_DIR/"
 else
-    echo "[1/6] Upstream app already present — skipping download"
+    echo "[1/5] Upstream app already present — skipping download"
 fi
 
-# ---- 2. Install Electron 28 ----
-echo "[2/6] Installing Electron 28..."
+# ---- 2. Install Electron ----
+echo "[2/5] Installing Electron..."
 cd "$REPO"
-npm install --no-audit 2>/dev/null | tail -2 || true
+npm install --no-audit --no-fund
 
-# ---- 3. Install deasync (sync bridge for IDER async→sync) ----
-echo "[3/6] Installing deasync in app..."
-npm install --prefix "$APP_DIR" deasync --no-save --no-audit 2>/dev/null | tail -2 || true
+# ---- 3. Install app deps ----
+# One install for everything: a later `npm install` in the same directory prunes
+# packages that were added with --no-save, which is how deasync used to go missing.
+echo "[3/5] Installing app npm deps..."
+npm install --prefix "$APP_DIR" --no-save --no-audit --no-fund "${APP_DEPS[@]}"
 
 # ---- 4. Replace Windows-only native modules ----
-echo "[4/6] Replacing Windows-only native modules..."
+echo "[4/5] Replacing Windows-only native modules..."
 
 IMR_DEST="$APP_DIR/node_modules/imrsdk"
 mkdir -p "$IMR_DEST"
@@ -80,14 +96,8 @@ echo "      imrsdk    → JS IDER engine (Apache 2.0)"
 echo "      krb-ticket → Linux stub (digest auth works)"
 echo "      winreg    → safe on Linux (IMC has try/catch)"
 
-# ---- 5. Install remaining app deps ----
-echo "[5/6] Installing app npm deps..."
-cd "$APP_DIR"
-npm install level requirejs requirejs-text winston --no-audit 2>/dev/null | tail -2 || true
-
-# ---- 6. Install @electron/remote + patch main-electron.js for Electron 28 ----
-echo "[6/6] Installing @electron/remote and patching main-electron.js..."
-npm install --prefix "$APP_DIR" @electron/remote --no-audit 2>/dev/null | tail -1 || true
+# ---- 5. Patch main-electron.js for current Electron ----
+echo "[5/5] Patching main-electron.js..."
 
 # Write preload: @electron/remote shim + credential vault hooks
 cp "$REPO/src/preload.js" "$APP_DIR/preload.js"
@@ -101,10 +111,18 @@ if ! grep -q "@electron/remote" "$APP_DIR/main-electron.js" 2>/dev/null; then
         "$APP_DIR/main-electron.js"
     sed -i "s|win.removeMenu();|remoteMain.enable(win.webContents);\n    win.removeMenu();|" \
         "$APP_DIR/main-electron.js"
-    echo "      Patched: Electron 28 + @electron/remote shim + credential vault IPC"
+    echo "      Patched: @electron/remote shim + credential vault IPC"
 else
     echo "      Already patched (re-copied preload.js)"
 fi
+
+# ---- Verify: every module the app needs at startup is actually present ----
+for mod in deasync level requirejs requirejs-text winston @electron/remote imrsdk krb-ticket; do
+    if [ ! -f "$APP_DIR/node_modules/$mod/package.json" ]; then
+        echo "Setup incomplete: $mod missing from $APP_DIR/node_modules"
+        exit 1
+    fi
+done
 
 echo ""
 echo "=== Setup complete ==="
