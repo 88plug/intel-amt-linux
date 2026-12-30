@@ -8,6 +8,8 @@
 - IMC installer download (#12). Intel's mirror returns 403 and the Wayback snapshot is gone; setup now uses the archive.org item with the same SHA256 and no longer caches an HTTP error page as the MSI.
 - LMS container never answered through Docker's published ports — LMS drops non-local peers. It now runs with `--network host`.
 - `run.sh` refuses to launch an app whose setup did not finish.
+- AUR package: first run tried to set up inside root-owned `/opt`. The launcher now keeps a per-user working copy under `$XDG_DATA_HOME/intel-amt-linux`, refreshed when the package version changes.
+- Docker mode: VNC never started (`x11vnc -port` is not a valid flag; now `-rfbport`), and the image no longer drops `@electron/remote`.
 
 ### Changed
 - Electron 28 → 45 (first release with the dependabot bumps made since v0.1.2).
