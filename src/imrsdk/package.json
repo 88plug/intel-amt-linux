@@ -5,6 +5,6 @@
   "main": "index.js",
   "private": true,
   "dependencies": {
-    "deasync": "^0.1.31"
+    "deasync": "^0.1.33"
   }
 }
