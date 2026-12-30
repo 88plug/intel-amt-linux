@@ -32,8 +32,7 @@ case "$CMD" in
         docker run -d --rm \
             --name intel-lms \
             --device /dev/mei0:/dev/mei0 \
-            -p 127.0.0.1:16992:16992 \
-            -p 127.0.0.1:16993:16993 \
+            --network host \
             intel-lms
         sleep 2
         # Verify it's proxying

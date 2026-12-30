@@ -2,11 +2,11 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Fetch pre-built LMS 2550 deb (Ubuntu 22.04) and let apt resolve all deps
+# Fetch pre-built LMS 2625 deb (Ubuntu 22.04) and let apt resolve all deps
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates dbus \
     && curl -fsSL \
-       https://github.com/rgl/lms-binaries/releases/download/v0.0.20251226/lms-2550.0.0-ubuntu-22.04.deb \
+       https://github.com/rgl/lms-binaries/releases/download/v0.0.20260715/lms-2625.0.0-ubuntu-22.04.deb \
        -o /tmp/lms.deb \
     && dpkg -i /tmp/lms.deb 2>/dev/null; apt-get install -f -y --no-install-recommends \
     && rm /tmp/lms.deb \
