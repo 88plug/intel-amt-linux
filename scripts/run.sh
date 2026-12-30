@@ -5,8 +5,10 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$REPO/upstream/app"
 ELECTRON="$REPO/node_modules/.bin/electron"
 
-if [ ! -d "$APP_DIR/script" ]; then
-    echo "App not set up. Run scripts/setup.sh first."
+# preload.js is the last thing setup writes, so its absence means setup
+# never ran or stopped partway (e.g. a failed npm install).
+if [ ! -d "$APP_DIR/script" ] || [ ! -f "$APP_DIR/preload.js" ]; then
+    echo "App not set up (or setup did not finish). Run scripts/setup.sh first."
     exit 1
 fi
 

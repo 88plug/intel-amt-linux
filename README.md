@@ -32,7 +32,7 @@ cd intel-amt-linux
 npm run setup && npm start
 ```
 
-> **Requires:** Node.js 18+, npm, `msitools` — see [Prerequisites](#prerequisites)
+> **Requires:** Node.js 22+, npm, `msitools` — see [Prerequisites](#prerequisites)
 
 ---
 
@@ -89,7 +89,7 @@ Works on any Intel vPro Enterprise system with AMT 6.0 or later:
 ## Prerequisites
 
 - Linux x86-64 (tested: Manjaro, Debian/Ubuntu, Fedora)
-- Node.js 18+, npm
+- Node.js 22+, npm
 - `msitools` (`msiextract`) — for unpacking the Intel MSI
   ```bash
   # Arch/Manjaro:  sudo pacman -S msitools
@@ -208,9 +208,10 @@ This repo contains only Linux glue (~350 lines). IMC itself is downloaded from I
 | `imrsdk.node` | PE32 Windows DLL | Reimplemented from Intel AMT spec (§6–7): TCP/TLS transport + SCSI/IDER engine |
 | `krb-ticket.node` | Windows Kerberos native binding | Linux stub — digest auth still works |
 | `winreg` | Windows registry | Already safe on Linux (IMC has try/catch) |
-| Electron | 8.0.3 Windows build | Electron 28 (Chromium 120, TLS 1.3, `@electron/remote` shim) |
+| Electron | 8.0.3 Windows build | Current Electron (TLS 1.3, `@electron/remote` shim); version pinned in `package.json` |
+| `%APPDATA%` | Windows-only env var; IMC builds log paths from it | Preload points it at the XDG config dir (`~/.config`) |
 
-**Why Electron 28?** Electron 13's Chromium 91 has confirmed TLS handshake failures against AMT 16.x endpoints. Electron 28 ships Chromium 120 with TLS 1.3. The `remote` module removed in Electron 14+ is restored via `@electron/remote` + a preload shim.
+**Why a modern Electron?** Electron 13's Chromium 91 has confirmed TLS handshake failures against AMT 16.x endpoints; Chromium 120 and later speak TLS 1.3. The `remote` module removed in Electron 14+ is restored via `@electron/remote` + a preload shim.
 
 **Why no `libimrsdk.so`?** Intel shipped IMRSDK as static `.a` files compiled without `-fPIC` — confirmed `double-stricmp` linker error. The IDER protocol is documented in Intel's AMT Implementation Guide §6–7; we implemented it directly in JS.
 

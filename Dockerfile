@@ -37,8 +37,6 @@ COPY upstream/app /imc/app
 COPY src/imrsdk /imc/app/node_modules/imrsdk
 COPY src/stubs/krb-ticket /imc/app/node_modules/krb-ticket
 
-RUN npm install --prefix /imc/app deasync --no-save --no-audit 2>/dev/null || true
-
 COPY scripts/docker-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

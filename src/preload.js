@@ -5,8 +5,10 @@
 if (!process.env.APPDATA) {
     const os = require('os');
     const path = require('path');
-    const dir = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-    require('fs').mkdirSync(dir, { recursive: true });
+    // XDG spec: a relative XDG_CONFIG_HOME is invalid and must be ignored.
+    const xdg = process.env.XDG_CONFIG_HOME;
+    const dir = xdg && path.isAbsolute(xdg) ? xdg : path.join(os.homedir(), '.config');
+    try { require('fs').mkdirSync(dir, { recursive: true }); } catch (_) { /* IMC reports its own error */ }
     process.env.APPDATA = dir;
 }
 
