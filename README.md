@@ -149,13 +149,16 @@ to proxy `/dev/mei0` to `localhost:16992/16993`:
 
 ```bash
 bash scripts/lms.sh build    # build image once
-bash scripts/lms.sh start    # starts container, binds localhost:16992/16993
+bash scripts/lms.sh start    # starts container on the host network, AMT on localhost:16992/16993
 bash scripts/lms.sh stop
 bash scripts/lms.sh status
 ```
 
 `run.sh` auto-starts LMS if the image exists and `/dev/mei0` is present.
 After LMS is running, connect IMC to `localhost` instead of the AMT IP.
+
+The container uses `--network host`: LMS only answers connections that come
+from the machine itself, so it does not work behind Docker's published-port NAT.
 
 > **Note:** LMS proxies WS-Man ports 16992/16993 only. IDER/SOL (Redirection Protocol, 16994/16995) are OOB-only — they require direct network access to the AMT IP from a separate machine.
 
